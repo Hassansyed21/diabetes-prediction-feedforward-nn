@@ -3,92 +3,287 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Diabetes Risk Predictor · Feedforward Neural Network</title>
-<meta name="description" content="Live demo of a PyTorch feedforward neural network trained on the Pima Indians Diabetes dataset.">
+<title>Diabetes Risk, Live · Neural Network in Your Browser</title>
+<meta name="description" content="Drag the sliders and watch a PyTorch neural network update diabetes risk in real time, then see where you sit among 752 real patients.">
+<meta name="theme-color" content="#0a0b10">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root { --ink:#1c2430; --muted:#5d6b7c; --line:#dde3ea; --bg:#f6f8fa; --card:#fff; --accent:#1f6feb; --hi:#c2410c; --lo:#15803d; }
+  :root { --bg:#0a0b10; --panel:#12141b; --line:#262a36; --ink:#eef0f6; --muted:#9aa1b2; --acc:#6ea8ff; --hot:#ffb547; --ok:#5ee0b5; --mono:'JetBrains Mono',ui-monospace,monospace; --serif:'Fraunces',Georgia,serif; }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width:760px; margin:0 auto; padding:32px 20px 48px; }
-  h1 { font-size:1.7rem; margin:0 0 6px; }
-  .sub { color:var(--muted); margin:0 0 24px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin-bottom:18px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px 18px; }
-  label { display:block; font-size:.86rem; font-weight:600; margin-bottom:4px; }
-  label small { font-weight:400; color:var(--muted); }
-  input { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
-  input:focus { outline:2px solid var(--accent); border-color:transparent; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
-  button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; }
-  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  #result { display:none; }
-  .verdict { font-size:1.35rem; font-weight:700; margin:0 0 10px; }
-  .bar { height:12px; background:#e9eef3; border-radius:99px; overflow:hidden; }
-  .bar span { display:block; height:100%; width:0; transition:width .4s; }
-  .note { font-size:.85rem; color:var(--muted); }
-  footer { font-size:.85rem; color:var(--muted); }
-  a { color:var(--accent); }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:var(--acc); }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
+  .eyebrow { font:500 12px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--acc); }
+
+  .hero { position:relative; overflow:hidden; padding:72px 0 56px; border-bottom:1px solid var(--line); }
+  .orb { position:absolute; width:520px; height:520px; right:-120px; top:-140px; border-radius:50%; background:radial-gradient(circle at 35% 35%, rgba(110,168,255,.35), rgba(110,168,255,0) 62%); animation:float 9s ease-in-out infinite; pointer-events:none; }
+  .orb.b { width:360px; height:360px; right:180px; top:180px; background:radial-gradient(circle at 50% 50%, rgba(255,181,71,.22), rgba(255,181,71,0) 62%); animation-duration:12s; animation-direction:reverse; }
+  @keyframes float { 50% { transform:translate(-30px,40px) scale(1.06); } }
+  h1 { font:600 clamp(48px,9vw,112px)/.95 var(--serif); letter-spacing:-.03em; margin:18px 0 0; position:relative; }
+  h1 .w { display:inline-block; overflow:hidden; vertical-align:top; }
+  h1 .w span { display:inline-block; transform:translateY(105%); animation:rise .9s cubic-bezier(.2,.8,.2,1) forwards; }
+  h1 em { font-style:italic; font-weight:400; color:var(--acc); }
+  @keyframes rise { to { transform:none; } }
+  .lede { max-width:620px; color:var(--muted); font-size:19px; margin:22px 0 0; position:relative; opacity:0; animation:fade .8s .5s forwards; }
+  @keyframes fade { to { opacity:1; } }
+  .arch { position:relative; margin-top:30px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; opacity:0; animation:fade .8s .8s forwards; }
+  .arch span { font:500 13px var(--mono); border:1px solid var(--line); border-radius:99px; padding:7px 14px; color:var(--ink); }
+  .arch i { width:26px; height:2px; background:linear-gradient(90deg,var(--acc),transparent); background-size:200% 100%; animation:flow 1.2s linear infinite; }
+  @keyframes flow { from { background-position:100% 0; } to { background-position:-100% 0; } }
+
+  .grid { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:28px; padding:40px 0 32px; align-items:start; }
+  @media (max-width:900px) { .grid { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:26px; }
+  .panel h2 { font:600 24px/1.2 var(--serif); margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 22px; }
+  .reveal { opacity:0; transform:translateY(24px); transition:opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity:1; transform:none; }
+
+  .field { margin-bottom:20px; }
+  .field label { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; font-weight:600; margin-bottom:8px; }
+  .field label small { font-weight:400; color:var(--muted); margin-left:6px; }
+  .field output { font:500 14px var(--mono); color:var(--acc); }
+  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:99px; background:linear-gradient(90deg,var(--acc) var(--fill,50%),#2a2e3b var(--fill,50%)); outline-offset:6px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; border-radius:50%; background:var(--ink); border:4px solid var(--acc); cursor:grab; transition:transform .15s; }
+  input[type=range]:active::-webkit-slider-thumb { transform:scale(1.2); }
+  input[type=range]::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:var(--ink); border:4px solid var(--acc); cursor:grab; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:0 22px; }
+  @media (max-width:520px) { .two { grid-template-columns:1fr; } }
+  .presets { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; }
+  .btn { font:600 14px Inter,sans-serif; padding:10px 16px; border-radius:99px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; transition:all .2s; min-height:44px; }
+  .btn:hover { border-color:var(--acc); color:var(--acc); }
+
+  .result { position:sticky; top:20px; text-align:center; }
+  .gauge { width:100%; max-width:360px; margin:0 auto; display:block; overflow:visible; }
+  .gauge .track { fill:none; stroke:#232735; stroke-width:18; stroke-linecap:round; }
+  .gauge .val { fill:none; stroke-width:18; stroke-linecap:round; transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1), stroke .5s; filter:drop-shadow(0 0 10px currentColor); }
+  .gauge .needle { transition:transform .9s cubic-bezier(.34,1.56,.64,1); transform-origin:180px 190px; }
+  .big { font:600 clamp(64px,9vw,96px)/1 var(--serif); letter-spacing:-.04em; margin-top:-70px; position:relative; transition:color .4s; }
+  .big small { font-size:.42em; }
+  .verdict { display:inline-block; font:500 13px var(--mono); letter-spacing:.08em; text-transform:uppercase; padding:6px 12px; border-radius:99px; margin-top:12px; transition:all .4s; }
+  .levers { margin-top:26px; padding-top:20px; border-top:1px solid var(--line); text-align:left; }
+  .levers h3 { font:500 11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 14px; }
+  .lever { display:grid; grid-template-columns:150px 1fr 70px; gap:10px; align-items:center; font-size:14px; margin-bottom:10px; }
+  .lever .axis { position:relative; height:8px; background:#1d2130; border-radius:99px; }
+  .lever .axis::after { content:''; position:absolute; left:50%; top:-4px; bottom:-4px; width:1px; background:#3a4054; }
+  .lever .axis span { position:absolute; top:0; height:100%; border-radius:99px; transition:all .6s cubic-bezier(.2,.8,.2,1); }
+  .lever b { font:500 13px var(--mono); text-align:right; }
+  .mini { display:none; }
+  @media (max-width:900px) {
+    .result { position:static; }
+    .mini { display:flex; position:fixed; left:12px; right:12px; bottom:12px; z-index:5; background:rgba(18,20,27,.92); backdrop-filter:blur(10px); border:1px solid var(--line); border-radius:99px; padding:10px 18px; align-items:center; justify-content:space-between; font:500 14px var(--mono); transition:transform .4s; }
+    .mini.hide { transform:translateY(140%); }
+  }
+
+  .map { padding:24px 0 56px; }
+  .map h2 { font:600 clamp(32px,5vw,56px)/1.05 var(--serif); letter-spacing:-.02em; margin:12px 0 10px; }
+  .map h2 em { font-style:italic; font-weight:400; color:var(--acc); }
+  .canvasbox { position:relative; background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:18px; margin-top:24px; }
+  canvas { width:100%; height:440px; display:block; }
+  @media (max-width:600px) { canvas { height:340px; } }
+  .key { display:flex; flex-wrap:wrap; gap:16px; font:400 12px var(--mono); color:var(--muted); margin-top:10px; }
+  .key i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; padding:48px 0; border-top:1px solid var(--line); }
+  .stat b { display:block; font:600 44px/1 var(--serif); color:var(--acc); }
+  .stat span { color:var(--muted); font-size:14px; }
+  footer { border-top:1px solid var(--line); padding:32px 0 96px; color:var(--muted); font-size:14px; }
+  footer strong { color:var(--ink); }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } h1 .w span, .lede, .arch { transform:none; opacity:1; } .reveal { opacity:1; transform:none; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Diabetes Risk Predictor</h1>
-  <p class="sub">A feedforward neural network (8 → 64 → 32 → 1) trained in PyTorch on the Pima Indians Diabetes dataset. The model runs entirely in your browser — nothing you enter is sent anywhere.</p>
+<header class="hero">
+  <div class="orb" aria-hidden="true"></div><div class="orb b" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow">PyTorch · feedforward neural network · Pima dataset</p>
+    <h1 aria-label="Diabetes risk, in real time."><span class="w"><span>Diabetes</span></span> <span class="w"><span style="animation-delay:.08s">risk,</span></span><br><span class="w"><span style="animation-delay:.2s"><em>in real</em></span></span> <span class="w"><span style="animation-delay:.3s">time.</span></span></h1>
+    <p class="lede">Drag any slider and the neural network recalculates as you move. Then see exactly where you land among 752 real patients. It all runs in your browser.</p>
+    <div class="arch" aria-label="Network shape: 8 inputs, 64, 32, 1 output"><span>8 inputs</span><i></i><span>64</span><i></i><span>32</span><i></i><span>1 risk</span></div>
+  </div>
+</header>
 
-  <form class="card" id="f">
-    <div class="grid">
-      <div><label for="Pregnancies">Pregnancies <small>(count)</small></label><input id="Pregnancies" type="number" min="0" max="20" step="1" value="2" required></div>
-      <div><label for="Glucose">Glucose <small>(mg/dL, 2-h OGTT)</small></label><input id="Glucose" type="number" min="0" max="300" step="1" value="120" required></div>
-      <div><label for="BloodPressure">Blood pressure <small>(diastolic, mm Hg)</small></label><input id="BloodPressure" type="number" min="0" max="200" step="1" value="70" required></div>
-      <div><label for="SkinThickness">Skin thickness <small>(triceps, mm)</small></label><input id="SkinThickness" type="number" min="0" max="100" step="1" value="20" required></div>
-      <div><label for="Insulin">Insulin <small>(2-h serum, µU/mL)</small></label><input id="Insulin" type="number" min="0" max="900" step="1" value="80" required></div>
-      <div><label for="BMI">BMI <small>(kg/m²)</small></label><input id="BMI" type="number" min="0" max="80" step="0.1" value="32" required></div>
-      <div><label for="DiabetesPedigreeFunction">Diabetes pedigree function</label><input id="DiabetesPedigreeFunction" type="number" min="0" max="3" step="0.001" value="0.47" required></div>
-      <div><label for="Age">Age <small>(years)</small></label><input id="Age" type="number" min="1" max="120" step="1" value="33" required></div>
-    </div>
-    <div class="row">
-      <button class="primary" type="submit">Predict</button>
-      <button type="button" data-ex="hi">Example: higher risk</button>
-      <button type="button" data-ex="lo">Example: lower risk</button>
-    </div>
-  </form>
+<main class="wrap">
+  <div class="grid">
+    <form class="panel reveal" id="f" autocomplete="off" aria-label="Patient details">
+      <h2>Patient profile</h2>
+      <p class="sub">Start from an example or drag each value.</p>
+      <div class="presets">
+        <button type="button" class="btn" data-ex="hi">Load higher-risk example</button>
+        <button type="button" class="btn" data-ex="lo">Load lower-risk example</button>
+      </div>
+      <div class="two" id="sliders"></div>
+    </form>
 
-  <section class="card" id="result" aria-live="polite">
-    <p class="verdict" id="verdict"></p>
-    <div class="bar"><span id="barfill"></span></div>
-    <p class="note" id="prob"></p>
+    <section class="panel result reveal" aria-live="polite" aria-label="Prediction">
+      <svg class="gauge" viewBox="0 0 360 210" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#5ee0b5"/><stop offset=".5" stop-color="#6ea8ff"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs>
+        <path class="track" d="M30 190 A150 150 0 0 1 330 190"/>
+        <path class="val" id="arc" d="M30 190 A150 150 0 0 1 330 190" stroke="url(#g)" style="color:#6ea8ff"/>
+        <g class="needle" id="needle"><line x1="180" y1="78" x2="180" y2="22" stroke="#eef0f6" stroke-width="4" stroke-linecap="round"/><circle cx="180" cy="40" r="5" fill="#0a0b10" stroke="#eef0f6" stroke-width="3"/></g>
+      </svg>
+      <div class="big" id="big">0<small>%</small></div>
+      <span class="verdict" id="verdict">Calculating</span>
+      <div class="levers">
+        <h3>If this value were typical</h3>
+        <div id="levers"></div>
+        <p style="color:var(--muted);font-size:12px;margin:10px 0 0">Change in the model's score if one value moved to the median of patients without diabetes. Blue lowers risk, amber raises it. Model behaviour, not medical advice.</p>
+      </div>
+    </section>
+  </div>
+
+  <section class="map reveal" aria-labelledby="maph">
+    <p class="eyebrow">Population map</p>
+    <h2 id="maph">You, among <em>752 patients.</em></h2>
+    <p class="sub" style="max-width:640px">Every dot is a real patient from the dataset, placed by glucose and BMI. The pulsing ring is you, and it moves as you drag the glucose and BMI sliders.</p>
+    <div class="canvasbox">
+      <canvas id="plot" role="img" aria-label="Scatter plot of 752 patients by glucose and BMI, with your position marked"></canvas>
+      <div class="key"><span><i style="background:#ffb547"></i>Had diabetes</span><span><i style="background:#6ea8ff"></i>Did not</span><span><i style="background:transparent;border:2px solid #eef0f6"></i>You</span></div>
+    </div>
   </section>
 
-  <footer class="card">
-    <strong>Not medical advice.</strong> This is an educational machine-learning demo trained on a small historical dataset (768 women of Pima Indian heritage, aged 21+). It cannot diagnose diabetes. Talk to a doctor about any health concern.<br><br>
-    Source code: <a href="https://github.com/Hassansyed21/diabetes-prediction-feedforward-nn">github.com/Hassansyed21/diabetes-prediction-feedforward-nn</a> · Built by Syed Khawaja Hassan
-  </footer>
+  <section class="stats reveal" aria-label="About the model">
+    <div class="stat"><b data-count="768">768</b><span>women in the training dataset</span></div>
+    <div class="stat"><b data-count="2689">2,689</b><span>learned weights and biases</span></div>
+    <div class="stat"><b data-count="8">8</b><span>clinical inputs</span></div>
+    <div class="stat"><b>0 ms</b><span>sent to a server: it all runs here</span></div>
+  </section>
 </main>
+
+<div class="mini" id="mini" aria-hidden="true"><span>Predicted risk</span><b id="minival" style="color:var(--acc)">0%</b></div>
+
+<footer>
+  <div class="wrap">
+    <strong>Not medical advice.</strong> An educational machine-learning demo trained on a small historical dataset (768 women of Pima Indian heritage, aged 21+). It cannot diagnose diabetes. Talk to a doctor about any health concern.<br><br>
+    Source: <a href="https://github.com/Hassansyed21/diabetes-prediction-feedforward-nn">github.com/Hassansyed21/diabetes-prediction-feedforward-nn</a> · Built by <a href="https://syedkhawajahassan.hsyed6712.workers.dev">Syed Khawaja Hassan</a>
+  </div>
+</footer>
+
 <script src="predict.js"></script>
 <script>
-  const FIELDS = ['Pregnancies','Glucose','BloodPressure','SkinThickness','Insulin','BMI','DiabetesPedigreeFunction','Age'];
-  const EX = { hi:[6,168,72,35,0,43.6,0.627,50], lo:[1,89,66,23,94,28.1,0.167,21] };
-  let model = null;
-  const ready = fetch('model.json').then(r => r.json()).then(m => (model = m));
-  document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
-    EX[b.dataset.ex].forEach((v, i) => document.getElementById(FIELDS[i]).value = v);
-    run();
-  });
-  document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); run(); });
-  async function run() {
-    await ready;
-    const x = FIELDS.map(id => parseFloat(document.getElementById(id).value) || 0);
-    const p = DiabetesModel.predict(model, x);
-    const pos = p >= 0.5;
-    const v = document.getElementById('verdict');
-    v.textContent = pos ? 'Model prediction: diabetes likely' : 'Model prediction: diabetes unlikely';
-    v.style.color = pos ? 'var(--hi)' : 'var(--lo)';
-    const bar = document.getElementById('barfill');
-    bar.style.width = (p * 100).toFixed(1) + '%';
-    bar.style.background = pos ? 'var(--hi)' : 'var(--lo)';
-    document.getElementById('prob').textContent = 'Predicted probability: ' + (p * 100).toFixed(1) + '% (decision threshold 50%)';
-    document.getElementById('result').style.display = 'block';
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // id, label, unit hint, min, max, step, default
+  const F = [
+    ['Glucose', 'Glucose', 'mg/dL', 40, 200, 1, 120],
+    ['BMI', 'BMI', 'kg/m²', 15, 67, 0.1, 32],
+    ['BloodPressure', 'Blood pressure', 'mmHg', 30, 122, 1, 70],
+    ['Insulin', 'Insulin', 'µU/mL', 0, 846, 1, 80],
+    ['Age', 'Age', 'years', 21, 81, 1, 33],
+    ['Pregnancies', 'Pregnancies', '', 0, 17, 1, 2],
+    ['SkinThickness', 'Skin thickness', 'mm', 0, 99, 1, 20],
+    ['DiabetesPedigreeFunction', 'Family history', 'pedigree', 0.08, 2.42, 0.01, 0.47],
+  ];
+  const ORDER = ['Pregnancies', 'Glucose', 'BloodPressure', 'SkinThickness', 'Insulin', 'BMI', 'DiabetesPedigreeFunction', 'Age'];
+  const TYPICAL = { Glucose: 107, BMI: 30.1, BloodPressure: 70, Insulin: 102.5, SkinThickness: 27 };
+  const EX = {
+    hi: { Pregnancies: 6, Glucose: 168, BloodPressure: 72, SkinThickness: 35, Insulin: 0, BMI: 43.6, DiabetesPedigreeFunction: 0.63, Age: 50 },
+    lo: { Pregnancies: 1, Glucose: 89, BloodPressure: 66, SkinThickness: 23, Insulin: 94, BMI: 28.1, DiabetesPedigreeFunction: 0.17, Age: 21 },
+  };
+  $('sliders').innerHTML = F.map(([id, l, u, mn, mx, st, d]) =>
+    `<div class="field"><label for="${id}">${l}<small>${u}</small><output id="o-${id}"></output></label><input type="range" id="${id}" min="${mn}" max="${mx}" step="${st}" value="${d}"></div>`).join('');
+
+  const read = () => ORDER.map(k => parseFloat($(k).value));
+  let model, shown = 0, raf;
+  const ARC = 471.24; // length of the semicircle path
+  $('arc').style.strokeDasharray = ARC;
+
+  function countTo(target) {
+    cancelAnimationFrame(raf);
+    const start = shown, t0 = performance.now(), dur = reduce ? 0 : 600;
+    const step = now => {
+      const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3);
+      shown = start + (target - start) * e;
+      $('big').innerHTML = Math.round(shown) + '<small>%</small>';
+      $('minival').textContent = Math.round(shown) + '%';
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
   }
+
+  function update() {
+    F.forEach(([id, , , mn, mx, st]) => {
+      const el = $(id), v = parseFloat(el.value);
+      el.style.setProperty('--fill', ((v - mn) / (mx - mn) * 100) + '%');
+      $('o-' + id).textContent = st < 1 ? v.toFixed(st < 0.1 ? 2 : 1) : v;
+    });
+    drawPlot();
+    if (!model) return;
+    const x = read(), p = DiabetesModel.predict(model, x);
+    $('arc').style.strokeDashoffset = ARC * (1 - p);
+    $('arc').style.color = p >= .5 ? '#ffb547' : '#6ea8ff';
+    $('needle').style.transform = `rotate(${-90 + 180 * p}deg)`;
+    countTo(p * 100);
+    const pos = p >= .5;
+    $('verdict').textContent = pos ? 'Model: diabetes likely' : 'Model: diabetes unlikely';
+    $('verdict').style.cssText = pos ? 'background:rgba(255,181,71,.14);color:var(--hot)' : 'background:rgba(110,168,255,.14);color:var(--acc)';
+    $('big').style.color = pos ? 'var(--hot)' : 'var(--ink)';
+    // what-if: each modifiable value moved to the non-diabetic median
+    const rows = Object.entries(TYPICAL).map(([k, t]) => {
+      const y = x.slice(); y[ORDER.indexOf(k)] = t;
+      return { k, t, d: DiabetesModel.predict(model, y) - p };
+    }).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+    const label = Object.fromEntries(F.map(f => [f[0], f[1]]));
+    $('levers').innerHTML = rows.map(r => {
+      const w = Math.min(50, Math.abs(r.d) * 100);
+      const style = r.d < 0 ? `right:50%;width:${w}%;background:var(--acc)` : `left:50%;width:${w}%;background:var(--hot)`;
+      return `<div class="lever"><span>${label[r.k]} → ${r.t}</span><div class="axis"><span style="${style}"></span></div><b style="color:${r.d < 0 ? 'var(--acc)' : 'var(--hot)'}">${Math.abs(r.d * 100) < 0.5 ? '0' : (r.d < 0 ? '−' : '+') + Math.abs(r.d * 100).toFixed(0)} pts</b></div>`;
+    }).join('');
+  }
+
+  // Population scatter on canvas
+  let pop = [], appear = 0, pulse = 0;
+  const cv = $('plot'), ctx = cv.getContext('2d');
+  const G = [40, 200], B = [15, 67];
+  function drawPlot() {
+    const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    const pl = 44, pr = 12, pt = 10, pb = 34;
+    const X = g => pl + (g - G[0]) / (G[1] - G[0]) * (w - pl - pr), Y = b => h - pb - (b - B[0]) / (B[1] - B[0]) * (h - pt - pb);
+    ctx.strokeStyle = '#262a36'; ctx.fillStyle = '#9aa1b2'; ctx.font = '11px JetBrains Mono, monospace'; ctx.lineWidth = 1;
+    for (let g = 60; g <= 200; g += 20) { ctx.beginPath(); ctx.moveTo(X(g), pt); ctx.lineTo(X(g), h - pb); ctx.stroke(); ctx.fillText(g, X(g) - 10, h - pb + 18); }
+    for (let b = 20; b <= 65; b += 10) { ctx.beginPath(); ctx.moveTo(pl, Y(b)); ctx.lineTo(w - pr, Y(b)); ctx.stroke(); ctx.fillText(b, 12, Y(b) + 4); }
+    ctx.fillText('Glucose →', w - pr - 74, h - 4); ctx.save(); ctx.translate(12, pt + 40); ctx.fillText('BMI', 0, 0); ctx.restore();
+    const n = Math.floor(pop.length * appear);
+    for (let i = 0; i < n; i++) {
+      const [g, b, o] = pop[i];
+      ctx.fillStyle = o ? 'rgba(255,181,71,.75)' : 'rgba(110,168,255,.55)';
+      ctx.beginPath(); ctx.arc(X(g), Y(b), 3.2, 0, 6.283); ctx.fill();
+    }
+    const yx = X(+$('Glucose').value), yy = Y(+$('BMI').value), r = 10 + (reduce ? 0 : Math.sin(pulse) * 4);
+    ctx.strokeStyle = 'rgba(238,240,246,.35)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(yx, yy, r + 6, 0, 6.283); ctx.stroke();
+    ctx.strokeStyle = '#eef0f6'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(yx, yy, r, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = '#eef0f6'; ctx.beginPath(); ctx.arc(yx, yy, 3, 0, 6.283); ctx.fill();
+  }
+  function loop() { pulse += .06; if (appear < 1 && started) appear = Math.min(1, appear + (reduce ? 1 : .025)); drawPlot(); requestAnimationFrame(loop); }
+  let started = false;
+
+  $('f').addEventListener('input', update);
+  document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { Object.entries(EX[b.dataset.ex]).forEach(([k, v]) => $(k).value = v); update(); });
+  addEventListener('resize', drawPlot);
+
+  Promise.all([fetch('model.json').then(r => r.json()), fetch('population.json').then(r => r.json()).catch(() => [])])
+    .then(([m, p]) => { model = m; pop = p.sort(() => Math.random() - .5); update(); requestAnimationFrame(loop); })
+    .catch(() => { $('verdict').textContent = 'Could not load the model. Please refresh.'; });
+  update();
+
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    if (e.target.classList.contains('map')) started = true;
+    e.target.querySelectorAll('[data-count]').forEach(el => {
+      const end = +el.dataset.count, t0 = performance.now();
+      const tick = now => { const k = reduce ? 1 : Math.min(1, (now - t0) / 1200); el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))).toLocaleString(); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    io.unobserve(e.target);
+  }), { threshold: .15 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  new IntersectionObserver(([e]) => $('mini').classList.toggle('hide', e.isIntersecting), { threshold: .2 }).observe(document.querySelector('.result'));
 </script>
 </body>
 </html>

@@ -1,5 +1,7 @@
 # Diabetes Prediction Using Feedforward Neural Network
 
+**🔗 Live demo: [diabetes-prediction-feedforward-nn.hsyed6712.workers.dev](https://diabetes-prediction-feedforward-nn.hsyed6712.workers.dev)**. Runs entirely in your browser.
+
 ## Overview
 
 This project predicts diabetes outcomes using a feedforward neural network implemented in PyTorch and trained on the Pima Indians Diabetes dataset. It covers preprocessing, training, evaluation, model deployment, and interactive prediction via Gradio.

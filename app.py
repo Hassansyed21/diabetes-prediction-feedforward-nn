@@ -11,7 +11,7 @@ Original file is located at
 pip= python import package
 """
 
-!pip install torch torchvision pandas scikit-learn matplotlib seaborn
+# Run first: pip install torch torchvision pandas scikit-learn matplotlib seaborn
 
 """2. import libraries"""
 
@@ -193,7 +193,7 @@ uploaded = files.upload()
 
 """Install dependencies"""
 
-!pip install torch torchvision gradio scikit-learn
+# Run first: pip install torch torchvision gradio scikit-learn
 
 """1. Imports"""
 

@@ -21,7 +21,7 @@ This project predicts diabetes outcomes using a feedforward neural network imple
 1. **Setup and Requirements**
    - Install required packages:
      ```bash
-     pip install -r requirements.txt
+     pip install -r requirements-ml.txt
      ```
 
 2. **Data Processing**
@@ -59,7 +59,7 @@ This project predicts diabetes outcomes using a feedforward neural network imple
 
 2. **Install Dependencies**
    ```bash
-   pip install -r requirements.txt
+   pip install -r requirements-ml.txt
    ```
 
 3. **Run the Notebook**
@@ -83,7 +83,7 @@ This project predicts diabetes outcomes using a feedforward neural network imple
   |-- diabetes-model-prediction.ipynb
   |-- diabetes-model-prediction.pdf
   |-- diabetesmodelwithscaler.pth
-  |-- requirements.txt
+  |-- requirements-ml.txt
   |-- LICENSE
   |-- assets/
       |-- confusion-matrix.png

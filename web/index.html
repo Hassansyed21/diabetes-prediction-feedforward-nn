@@ -110,7 +110,7 @@
   <div class="grid">
     <form class="panel reveal" id="f" autocomplete="off" aria-label="Patient details">
       <h2>Patient profile</h2>
-      <p class="sub">Start from an example or drag each value.</p>
+      <p class="sub">Start from an example or drag each value. Not measured? Leave insulin near 100 and skin thickness near 27, the typical values.</p>
       <div class="presets">
         <button type="button" class="btn" data-ex="hi">Load higher-risk example</button>
         <button type="button" class="btn" data-ex="lo">Load lower-risk example</button>
@@ -167,20 +167,22 @@
   const $ = id => document.getElementById(id);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // id, label, unit hint, min, max, step, default
+  // Glucose, BMI, blood pressure, insulin and skin thickness must never reach 0: in the training data 0 means
+  // "not measured", and entering it distorts the score.
   const F = [
     ['Glucose', 'Glucose', 'mg/dL', 40, 200, 1, 120],
     ['BMI', 'BMI', 'kg/m²', 15, 67, 0.1, 32],
     ['BloodPressure', 'Blood pressure', 'mmHg', 30, 122, 1, 70],
-    ['Insulin', 'Insulin', 'µU/mL', 0, 846, 1, 80],
+    ['Insulin', 'Insulin', 'µU/mL', 14, 846, 1, 100],
     ['Age', 'Age', 'years', 21, 81, 1, 33],
     ['Pregnancies', 'Pregnancies', '', 0, 17, 1, 2],
-    ['SkinThickness', 'Skin thickness', 'mm', 0, 99, 1, 20],
+    ['SkinThickness', 'Skin thickness', 'mm', 7, 99, 1, 27],
     ['DiabetesPedigreeFunction', 'Family history', 'pedigree', 0.08, 2.42, 0.01, 0.47],
   ];
   const ORDER = ['Pregnancies', 'Glucose', 'BloodPressure', 'SkinThickness', 'Insulin', 'BMI', 'DiabetesPedigreeFunction', 'Age'];
   const TYPICAL = { Glucose: 107, BMI: 30.1, BloodPressure: 70, Insulin: 102.5, SkinThickness: 27 };
   const EX = {
-    hi: { Pregnancies: 6, Glucose: 168, BloodPressure: 72, SkinThickness: 35, Insulin: 0, BMI: 43.6, DiabetesPedigreeFunction: 0.63, Age: 50 },
+    hi: { Pregnancies: 6, Glucose: 168, BloodPressure: 72, SkinThickness: 35, Insulin: 170, BMI: 43.6, DiabetesPedigreeFunction: 0.63, Age: 50 },
     lo: { Pregnancies: 1, Glucose: 89, BloodPressure: 66, SkinThickness: 23, Insulin: 94, BMI: 28.1, DiabetesPedigreeFunction: 0.17, Age: 21 },
   };
   $('sliders').innerHTML = F.map(([id, l, u, mn, mx, st, d]) =>

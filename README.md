@@ -131,3 +131,16 @@ Get live predictions of diabetes risk via Gradio.
 ## License
 
 MIT
+
+***
+
+## Re-evaluation
+
+The folder `evaluation/` holds the script used for the manuscript "Neural Network vs Logistic Regression for Diabetes Prediction in the Pima Indians Dataset". It tests the saved network on its original test set, retrains it on 200 random splits, compares it with logistic regression and a random forest using 10 repeats of 10-fold cross-validation (with impossible zeros kept or replaced by the training median), and shows how filling missing values by outcome inflates performance.
+
+```bash
+pip install -r evaluation/requirements-eval.txt
+python evaluation/evaluate.py --out evaluation/results.json
+```
+
+It runs in a few minutes on 4 CPU cores. `evaluation/results.json` holds the results of the published run.
